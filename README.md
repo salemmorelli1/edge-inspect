@@ -1,6 +1,6 @@
 # Edge Inspect
 
-[**Open the interactive shift**](https://salemmorelli1.github.io/edge-inspect/) · [Windows setup](scripts/03-edge-inspect.sh) · [Measurement record](src/edge_inspect/model/report.json) · [Build and deployment](https://github.com/salemmorelli1/edge-inspect/actions/workflows/ci.yml)
+[**Open the interactive shift**](https://salemmorelli1.github.io/edge-inspect/) · [Windows setup](scripts/03-edge-inspect.sh) · [Measurement record](src/edge_inspect/model/report.json) · [Checks](https://github.com/salemmorelli1/edge-inspect/actions/workflows/ci.yml) · [Published files](https://github.com/salemmorelli1/edge-inspect/tree/gh-pages)
 
 A print operator has to decide which labels to pass, review or reprint while the shop’s archive is offline. Edge Inspect runs a small vision model on the station, saves decisions to SQLite and reconciles receipts when the connection returns. The synthetic stripes carry no encoded information.
 
@@ -123,6 +123,16 @@ mypy src
 python -m pytest -q
 ```
 
-The workflow runs package checks on Python 3.11–3.13, Windows Git Bash, CPU retraining, a two-container restart and browser checks. After deployment it verifies the public commit and repeats the browser checks against Pages.
+The workflow runs package checks on Python 3.11–3.13, Windows Git Bash, CPU retraining, a two-container restart and browser checks. On main it also compares all eight public assets with the current `gh-pages` branch and repeats the browser tests on the live URL.
+
+## Publish a new replay
+
+GitHub Pages serves the root of `gh-pages`. A push to `main` tests the candidate and preserves the current public release. To update the demo, download the `verified-replay` artifact from a successful main run, extract the ZIP, and run the command below from a current checkout. Use the folder that contains `index.html`. The script checks the source revision, stages only the eight site files and `.nojekyll`, and pushes a regular commit to `gh-pages`. GitHub then builds the site from that branch.
+
+```bash
+bash scripts/release-pages.sh "$HOME/Downloads/verified-replay"
+```
+
+Check [Pages deployments](https://github.com/salemmorelli1/edge-inspect/actions) and run the verification workflow again to check the new public version.
 
 **Scope.** This is a single-station educational simulator. The local API has no authentication and should stay on loopback or a private Compose network. The public demo has no upload service. Real deployment would require representative data, access control, retention rules, disk-pressure handling and device-specific validation.
