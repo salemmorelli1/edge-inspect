@@ -15,7 +15,8 @@ def softmax(z: Matrix) -> Matrix:
 
 
 def energy(z: Matrix) -> Matrix:
-    return np.asarray(-np.logaddexp.reduce(z, axis=1), dtype=np.float64)
+    center = z.max(axis=1)
+    return np.asarray(-center - np.log(np.exp(z - center[:, None]).sum(axis=1)), dtype=np.float64)
 
 
 class Mapping(BaseModel):

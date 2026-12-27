@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en" data-mode="local" data-revision="local">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#102533" />
+    <title>Edge Inspect · Print quality lab</title>
+    <link rel="icon" href="./mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./style.css" />
+    <script defer src="./app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <a class="brand" href="./"
+          ><img src="./mark.svg" alt="" width="35" height="35" />Edge Inspect</a
+        >
+        <nav aria-label="Views">
+          <button id="toReplay" aria-pressed="true">Shift replay</button>
+          <button id="toModel" aria-pressed="false">Model report</button>
+        </nav>
+        <a
+          class="repo"
+          href="https://github.com/salemmorelli1/edge-inspect"
+          target="_blank"
+          rel="noopener"
+          >GitHub
+          <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
+            <path
+              d="M3 13 13 3M4 3h9v9"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+            /></svg
+        ></a>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <noscript>Turn on JavaScript to use the inspection replay.</noscript>
+      <p id="error" role="alert" hidden></p>
+      <section id="replay">
+        <div class="heading">
+          <div>
+            <div class="eyebrow">Print quality lab <i></i> Line 01</div>
+            <h1>Inspection shift</h1>
+            <p id="description">
+              Follow 60 synthetic print proofs from local inspection to the
+              archive.
+            </p>
+          </div>
+          <div class="controls">
+            <label id="seedBox" hidden
+              >Seed<input type="number" id="seed" min="0" max="9999" value="27"
+            /></label>
+            <label
+              >Connection
+              <select id="profile">
+                <option value="outage">10-minute outage</option>
+                <option value="patchy">Intermittent</option>
+                <option value="online">Always online</option>
+              </select>
+            </label>
+          </div>
+        </div>
+        <div class="numbers card" aria-label="Shift totals">
+          <div>
+            <span>Inspected</span><strong id="total">—</strong
+            ><small>of 60</small>
+          </div>
+          <div>
+            <span><b class="dot amber"></b>In queue</span
+            ><strong id="queued">—</strong><small>proofs</small>
+          </div>
+          <div>
+            <span><b class="dot green"></b>Confirmed</span
+            ><strong id="confirmed">—</strong><small>receipts</small>
+          </div>
+          <div>
+            <span>Flagged for review</span><strong id="reviews">—</strong
+            ><small>proofs</small>
+          </div>
+        </div>
+        <div class="grid">
+          <section class="card plot">
+            <div class="top">
+              <h2>Queue history</h2>
+              <span id="status" class="pill">Loading</span>
+            </div>
+            <div class="sub">
+              <span>Proofs awaiting a receipt</span
+              ><span class="mono" id="time">—</span>
+            </div>
+            <svg
+              id="chart"
+              viewBox="0 0 660 174"
+              role="img"
+              aria-label="Queue size across the shift"
+            ></svg>
+            <div class="timeline">
+              <button id="play" class="primary">Play</button>
+              <input
+                id="minute"
+                aria-label="Shift minute"
+                type="range"
+                min="1"
+                max="18"
+                step="1"
+                value="13"
+              />
+              <button id="end">Finish</button>
+            </div>
+            <div class="readout" aria-live="polite">
+              <div>
+                <strong id="event">Loading shift…</strong
+                ><span class="mono" id="usage"></span>
+              </div>
+              <p id="note">Preparing the inspection log.</p>
+            </div>
+          </section>
+
+          <section class="card sample">
+            <div class="top">
+              <h2>Proof detail</h2>
+              <span id="number" class="mono">—</span>
+            </div>
+            <div class="view">
+              <div id="paper">
+                <img id="proof" width="112" height="112" alt="" /><span
+                  id="sampleId"
+                ></span>
+              </div>
+              <div class="lens">32 × 32 px</div>
+            </div>
+            <div class="top">
+              <strong class="label" id="label">—</strong
+              ><span id="decision" class="pill"></span>
+            </div>
+            <dl>
+              <dt>Confidence</dt>
+              <dd id="confidence">—</dd>
+              <dt>Delivery</dt>
+              <dd id="delivery">—</dd>
+            </dl>
+            <p id="reason"></p>
+          </section>
+        </div>
+        <section class="card log">
+          <div class="top">
+            <h2>Inspection log <span id="count"></span></h2>
+            <div class="filters">
+              <select id="filter" aria-label="Filter inspection log">
+                <option value="all">All proofs</option>
+                <option>Review</option>
+                <option>Reprint</option>
+                <option>Pass</option>
+                <option>Queued</option>
+                <option>Confirmed</option>
+              </select>
+              <button id="csv">Export CSV ↓</button>
+            </div>
+          </div>
+          <div class="list">
+            <table>
+              <thead>
+                <tr>
+                  <th>Proof</th>
+                  <th>Minute</th>
+                  <th>Prediction</th>
+                  <th>Confidence</th>
+                  <th>Decision</th>
+                  <th>Delivery</th>
+                </tr>
+              </thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+          <div class="pager">
+            <span id="page"></span><button id="prev">Previous</button
+            ><button id="next">Next</button>
+          </div>
+        </section>
+      </section>
+
+      <section id="model" hidden>
+        <div class="heading">
+          <div>
+            <div class="eyebrow">Print quality lab <i></i> Evaluation</div>
+            <h1>Model report</h1>
+            <p>
+              Four print classes, 1,200 held-out proofs and 400 unfamiliar
+              textures.
+            </p>
+          </div>
+          <button id="download">Save measurements ↓</button>
+        </div>
+        <div class="grid report">
+          <section class="card">
+            <h2>What changed after quantization?</h2>
+            <div class="list">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Measurement</th>
+                    <th>FP32</th>
+                    <th>INT8</th>
+                  </tr>
+                </thead>
+                <tbody id="metrics"></tbody>
+              </table>
+            </div>
+            <p id="host"></p>
+          </section>
+          <section class="card">
+            <h2>Review policy</h2>
+            <div id="policy"></div>
+            <a
+              href="https://github.com/salemmorelli1/edge-inspect/blob/main/docs/ADR-001-quantization.md"
+              >Read the evaluation protocol</a
+            >
+          </section>
+        </div>
+        <section class="card log">
+          <h2>Choosing a calibration method</h2>
+          <p>
+            We compare all three methods on 800 separate proofs and choose the
+            lowest multiclass Brier score. Lower is better for both measures.
+          </p>
+          <div class="list">
+            <table>
+              <thead>
+                <tr>
+                  <th>INT8 method</th>
+                  <th>Brier</th>
+                  <th>Calibration error</th>
+                </tr>
+              </thead>
+              <tbody id="selection"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+      <footer>
+        <span id="mode"></span
+        ><a
+          href="https://github.com/salemmorelli1/edge-inspect/blob/main/docs/ADR-002-delivery.md"
+          >How delivery works</a
+        >
+      </footer>
+    </main>
+  </body>
+</html>
