@@ -28,6 +28,7 @@ for i in range(1100):
 print(
     json.dumps(
         {
+            "optimization": str(engine.get_session_options().graph_optimization_level),
             "p50_us": round(float(np.median(times)), 2),
             "p95_us": round(float(np.percentile(times, 95)), 2),
             "rss_mb": round(max(rss) / 1e6, 2),

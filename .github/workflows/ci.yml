@@ -41,7 +41,7 @@ jobs:
           mypy src
       - name: Test the packaged model and delivery invariants
         run: |
-          python -m pytest -q
+          python -m pytest -q -s
           edge-inspect simulate --profile outage > /tmp/replay.json
           python -c 'import json; data=json.load(open("/tmp/replay.json")); assert data["reconciled"]'
 

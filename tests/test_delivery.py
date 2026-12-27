@@ -139,3 +139,32 @@ def test_routes(tmp_path):
         assert receiver.post("/tickets", json=[dict(ticket, clock=[0, 7])]).status_code == 409
         assert receiver.post("/tickets", json=[dict(ticket, number=2)]).status_code == 422
         assert receiver.post("/tickets", json=[]).status_code == 422
+
+
+def test_loopback_archive_failure_keeps_tickets(tmp_path, monkeypatch):
+    import httpx
+
+    from edge_inspect.simulation import HttpArchive
+
+    assert HttpArchive("http://archive:8002").trust_env is False
+    assert HttpArchive("http://127.0.0.1:8003").trust_env is False
+
+    def unavailable(*args, **kwargs):
+        assert kwargs["trust_env"] is False
+        raise httpx.ConnectError("archive offline")
+
+    monkeypatch.setattr(httpx, "post", unavailable)
+    with TestClient(station_app(tmp_path, "http://127.0.0.1:8003")) as client:
+        assert client.post("/api/shifts/outage").status_code == 503
+        pending = client.get("/api/queue/outage").json()
+        assert pending["pending"] == [1, 2, 3, 4]
+        assert pending["frames"] == []
+
+
+def test_simultaneous_requests_share_one_writer(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+
+    with TestClient(station_app(tmp_path)) as client, ThreadPoolExecutor(max_workers=3) as workers:
+        replies = list(workers.map(lambda _: client.post("/api/shifts/outage").json(), range(3)))
+    assert replies[0] == replies[1] == replies[2]
+    assert replies[0]["reconciled"]

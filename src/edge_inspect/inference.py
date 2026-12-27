@@ -13,7 +13,7 @@ import onnxruntime as ort
 from pydantic import BaseModel, ConfigDict, Field
 
 from .calibration import Mapping, Matrix, energy
-from .proofs import LABELS, SIZE, Pixels, tensor
+from .proofs import LABELS, SIZE, Pixels, proof, tensor
 
 MODEL = Path(__file__).with_name("model")
 Decision = Literal["Pass", "Review", "Reprint"]
@@ -28,14 +28,31 @@ class Finding(BaseModel):
     reason: Literal["typical", "defect", "uncertain", "unfamiliar"]
 
 
-def session(model: bytes) -> Any:
+def _engine(model: bytes, basic: bool) -> Any:
     opts = ort.SessionOptions()
+    if basic:
+        opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_BASIC
     opts.intra_op_num_threads = opts.inter_op_num_threads = 1
     return ort.InferenceSession(model, sess_options=opts, providers=["CPUExecutionProvider"])
 
 
 def predict(engine: Any, images: np.ndarray[Any, Any]) -> Matrix:
     return np.asarray(engine.run(["logits"], {"proof": images})[0], dtype=np.float64)
+
+
+def session(model: bytes) -> Any:
+    """Keep optimized QDQ kernels only if they agree with portable graph execution."""
+    fast = _engine(model, basic=False)
+    if b"QuantizeLinear" not in model:
+        return fast
+    reference = _engine(model, basic=True)
+    # Independent startup probes, disjoint from calibration, selection and evaluation.
+    probes = tensor([proof(i % 4, 65000 + i) for i in range(32)])
+    single = [probes[i : i + 1] for i in range(8)]
+    for batch in [probes, *single]:
+        if not np.allclose(predict(fast, batch), predict(reference, batch), rtol=1e-4, atol=1e-4):
+            return reference
+    return fast
 
 
 def decide(probabilities: Matrix, value: float, limit: float, threshold: float) -> Finding:

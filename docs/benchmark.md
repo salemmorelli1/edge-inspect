@@ -20,3 +20,9 @@ Follow the training steps in the [README](../README.md). Compare the output in `
 A fresh candidate must pass the ONNX checker, FP32 logit parity and quantized graph checks. INT8 must be smaller, achieve at least 85% calibrated accuracy, lose no more than three percentage points of accuracy, increase ECE by no more than four points, automate at least 60% of known decisions, flag at least 80% of the unfamiliar sample and stay under the sampled memory cap. Latency is reported separately because shared CI hardware varies.
 
 The normal test suite also loads the exact shipped graph, checks its digest and evaluates the same seed ranges. Tolerance for metric variation across runtime builds is documented in [the replay test](../tests/test_inference.py). The independent ID audit, browser tests and two-process integration checks cover failures outside the model.
+
+## CPU portability
+
+During cross-platform validation, two runners scored 95.17% with the default ONNX execution plan while other runners reproduced 99.33%. The packaged QDQ graph now compares optimized logits with basic graph execution on 32 separate proofs and eight single-image calls at startup. If either comparison exceeds the numerical tolerance, the station uses the basic session for all requests. The two sessions use the same weights, calibration and review rules. The basic path may execute dequantized operations and be slower. The local health endpoint reports the chosen optimization level.
+
+The reference timing and memory sample predates this startup check and represents the optimized path. It does not include the temporary second session. New candidate reports record the selected execution mode. The test suite still requires the shipped model to meet the same held-out metric bounds on every platform.

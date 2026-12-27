@@ -47,6 +47,7 @@ def test_review_precedence():
 
 def test_replays_packaged_model():
     model = Inspector()
+    print("Inference session", model.engine.get_session_options().graph_optimization_level)
     report = json.loads((MODEL / "report.json").read_text())
     q = report["int8"]
     assert model.digest == q["sha256"]
@@ -73,3 +74,22 @@ def test_reject_invalid_graph(tmp_path):
     (tmp_path / "int8.json").write_text(json.dumps(meta))
     with pytest.raises(ValueError, match="corrupt"):
         Inspector(tmp_path)
+
+
+@pytest.mark.parametrize("drift", [True, False])
+def test_optimization_guard(monkeypatch, drift):
+    from edge_inspect import inference
+
+    class Engine:
+        def __init__(self, basic):
+            self.basic = basic
+
+        def run(self, outputs, inputs):
+            result = np.zeros((len(inputs["proof"]), 4))
+            if drift and not self.basic and len(result) == 1:
+                result[0, 0] = 1.0
+            return [result]
+
+    monkeypatch.setattr(inference, "_engine", lambda model, basic: Engine(basic))
+    assert inference.session(b"QuantizeLinear").basic is drift
+    assert inference.session(b"ordinary graph").basic is False

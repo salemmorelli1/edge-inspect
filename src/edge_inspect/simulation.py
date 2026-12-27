@@ -24,6 +24,8 @@ class Receiver(Protocol):
 class HttpArchive:
     def __init__(self, url: str) -> None:
         self.url = url.rstrip("/")
+        # A local Compose service or loopback peer stays on the local network.
+        self.trust_env = httpx.URL(url).host not in {"localhost", "127.0.0.1", "::1", "archive"}
 
     def accept(self, batch: list[Ticket]) -> list[str]:
         response = httpx.post(
@@ -31,12 +33,13 @@ class HttpArchive:
             content=encode_batch(batch),
             headers={"Content-Type": "application/json"},
             timeout=5,
+            trust_env=self.trust_env,
         )
         response.raise_for_status()
         return TypeAdapter(list[str]).validate_json(response.content)
 
     def ids(self, shift: str) -> set[str]:
-        reply = httpx.get(f"{self.url}/tickets/{shift}", timeout=5)
+        reply = httpx.get(f"{self.url}/tickets/{shift}", timeout=5, trust_env=self.trust_env)
         reply.raise_for_status()
         return TypeAdapter(set[str]).validate_json(reply.content)
 

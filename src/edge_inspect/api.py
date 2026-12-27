@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import os
-from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -23,13 +22,10 @@ STATIC = Path(__file__).with_name("static")
 def archive_app(folder: Path) -> FastAPI:
     app = FastAPI(title="Print archive", version="1.0")
 
-    @lru_cache
-    def archive() -> Archive:
-        return Archive(folder / "archive.sqlite")
+    archive = Archive(folder / "archive.sqlite")
 
     @app.get("/healthz")
     def health() -> dict[str, str]:
-        archive()
         return {"status": "ready"}
 
     @app.post("/tickets")
@@ -37,13 +33,13 @@ def archive_app(folder: Path) -> FastAPI:
         if not 1 <= len(batch) <= 60:
             raise HTTPException(422, "Expected 1–60 tickets")
         try:
-            return archive().accept(batch)
+            return archive.accept(batch)
         except Conflict as exc:
             raise HTTPException(409, "Ticket ID has different content") from exc
 
     @app.get("/tickets/{shift}")
     def received(shift: str) -> list[str]:
-        return sorted(archive().ids(shift))
+        return sorted(archive.ids(shift))
 
     return app
 
@@ -51,14 +47,16 @@ def archive_app(folder: Path) -> FastAPI:
 def station_app(folder: Path, archive_url: str | None = None) -> FastAPI:
     app = FastAPI(title="Edge Inspect", version="1.0")
 
-    @lru_cache
-    def station() -> Shop:
-        receiver = HttpArchive(archive_url) if archive_url else Archive(folder / "archive.sqlite")
-        return Shop(Inspector(), Outbox(folder / "station.sqlite"), receiver)
+    receiver = HttpArchive(archive_url) if archive_url else Archive(folder / "archive.sqlite")
+    shop = Shop(Inspector(), Outbox(folder / "station.sqlite"), receiver)
 
     @app.get("/healthz")
     def health() -> dict[str, str]:
-        return {"status": "ready", "model": station().model.revision}
+        return {
+            "status": "ready",
+            "model": shop.model.revision,
+            "optimization": str(shop.model.engine.get_session_options().graph_optimization_level),
+        }
 
     @app.get("/api/report.json")
     def report() -> Any:
@@ -67,7 +65,7 @@ def station_app(folder: Path, archive_url: str | None = None) -> FastAPI:
     @app.post("/api/shifts/{profile}")
     def run(profile: Profile, seed: Annotated[int, Query(ge=0, le=9999)] = 27) -> dict[str, Any]:
         try:
-            return station().run(profile, seed)
+            return shop.run(profile, seed)
         except httpx.HTTPError as exc:
             raise HTTPException(503, "Archive unavailable. Retry this shift to resume.") from exc
         except Conflict as exc:
@@ -75,7 +73,6 @@ def station_app(folder: Path, archive_url: str | None = None) -> FastAPI:
 
     @app.get("/api/queue/{profile}")
     def queue(profile: Profile, seed: Annotated[int, Query(ge=0, le=9999)] = 27) -> dict[str, Any]:
-        shop = station()
         shift = shop.shift_id(profile, seed)
         return {
             "shift": shift,
