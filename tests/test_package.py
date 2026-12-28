@@ -16,7 +16,7 @@ from edge_inspect.storage import Archive, Outbox
 def test_packaged_assets(tmp_path):
     with TestClient(station_app(tmp_path)) as client:
         assert 'data-mode="local"' in client.get("/").text
-        for file in ("mark.svg", "style.css", "app.js"):
+        for file in ("mark.svg", "style.css", "app.js", "controller.js"):
             assert client.get("/" + file).status_code == 200
         assert client.get("/model/int8.json").status_code == 404
 
@@ -33,6 +33,9 @@ def test_static_replay_matches_real_run(tmp_path, monkeypatch):
     for profile in PROFILES:
         replay = json.loads((site / "data" / f"{profile}.json").read_text())
         assert replay == shop.run(profile)
+    assert 'src="./controller.js"' not in html
+    assert b"window.dashboardPad =" in (site / "app.js").read_bytes()
+    assert not (site / "controller.js").exists()
     assert not list(site.rglob("*.db"))
     assert not list(site.rglob("int8.json"))
 

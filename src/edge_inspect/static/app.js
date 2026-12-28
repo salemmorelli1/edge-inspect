@@ -120,7 +120,15 @@ function showEvent(f) {
 
 function detail() {
   const ticket = run.tickets[active - 1];
-  if (!ticket) return;
+  document.querySelector(".sample").classList.toggle("empty", !ticket);
+  if (!ticket) {
+    text("number", "—");
+    text(
+      "reason",
+      "No matching proofs at this minute. Change the filter or advance the replay.",
+    );
+    return;
+  }
   const v = ticket.finding;
   text("number", code(active));
   text("sampleId", "LINE 01  /  " + code(active));
@@ -236,6 +244,7 @@ function render(minute) {
   active = current.sent.at(-1) || current.total;
   page = 0;
   table();
+  if (!view.some((t) => t.number === active)) active = view[0]?.number || 0;
   detail();
   if (minute === 18) pause();
 }
@@ -417,10 +426,8 @@ $("filter").onchange = () => {
   pause();
   page = 0;
   table();
-  if (view.length) {
-    active = view[0].number;
-    detail();
-  }
+  active = view[0]?.number || 0;
+  detail();
 };
 $("csv").onclick = () => {
   const lines = [
@@ -447,3 +454,111 @@ $("csv").onclick = () => {
   );
 };
 load();
+
+function cycleSelect(el, delta) {
+  el.selectedIndex =
+    (el.selectedIndex + delta + el.options.length) % el.options.length;
+  el.dispatchEvent(new Event("change", { bubbles: true }));
+}
+
+function browseProof(delta, byPage) {
+  pause();
+  if (!view.length) return;
+  // Keep the selected proof, highlighted row and displayed page in sync.
+  const currentIndex = view.findIndex((t) => t.number === active);
+  const start = page * pageSize;
+  const index =
+    Math.floor(currentIndex / pageSize) === page ? currentIndex : start;
+  const lastPage = Math.floor((view.length - 1) / pageSize);
+  const next = byPage
+    ? Math.max(0, Math.min(lastPage, page + delta)) * pageSize
+    : Math.max(0, Math.min(view.length - 1, index + delta));
+  page = Math.floor(next / pageSize);
+  active = view[next].number;
+  table();
+  detail();
+  document.querySelector(".sample").scrollIntoView({ block: "nearest" });
+}
+window.dashboardPad({
+  key: "edge-inspect",
+  title: "Edge Inspect",
+  pause,
+  tip: "Use Y to cycle proof filters. Press the left stick to bring the proof into view.",
+  axes: {
+    horizontal: "Left → scrub",
+    vertical: "Left ↓ next proof",
+    turn: "Right → scroll table",
+    scroll: "Right ↓ scroll page",
+  },
+  actions: {
+    ok: "Play / pause",
+    back: "Pause / return",
+    top: "Model report / replay",
+    left: "Next proof filter",
+    prev: "Previous link profile",
+    next: "Next link profile",
+    before: "Previous minute",
+    after: "Next minute",
+    up: "Previous proof",
+    down: "Next proof",
+    west: "Previous page",
+    east: "Next page",
+    l3: "Show proof",
+    r3: "End of shift",
+  },
+  legend: [
+    ["ok", "Play / pause"],
+    ["up down", "Proof"],
+    ["left", "Filter"],
+    ["prev next", "Profile"],
+    ["before after", "Minute"],
+    ["top", "Report"],
+    ["settings", "Controls"],
+  ],
+  frame({ tap, down, dir, rx, ry, dt, repeat }) {
+    if (ry) window.scrollBy({ top: ry * dt * 720, behavior: "instant" });
+    if (tap("back")) {
+      if ($("model").hidden) return pause();
+      switchTab(false);
+      window.scrollTo(0, 0);
+      return;
+    }
+    if (
+      !run ||
+      $("replay").getAttribute("aria-busy") === "true" ||
+      !$("error").hidden
+    )
+      return;
+    if (tap("top")) {
+      switchTab($("model").hidden);
+      window.scrollTo(0, 0);
+      return;
+    }
+    if (!$("model").hidden) return;
+    if (rx)
+      $("rows").closest("table").parentElement.scrollLeft += rx * dt * 460;
+    if (tap("prev") || tap("next")) {
+      cycleSelect($("profile"), tap("prev") ? -1 : 1);
+      window.scrollTo(0, 0);
+      return;
+    }
+    if (tap("ok")) $("play").click();
+    if (tap("left")) {
+      cycleSelect($("filter"), 1);
+      $("filter").scrollIntoView({ block: "nearest" });
+    }
+    if (tap("l3"))
+      document.querySelector(".sample").scrollIntoView({ block: "center" });
+    if (tap("r3")) $("end").click();
+    const paging = down("west") || down("east");
+    if (!repeat(paging ? "page-" + dir : dir, 175)) return;
+    if (dir === "up" || dir === "down")
+      browseProof(dir === "up" ? -1 : 1, false);
+    else if (paging) browseProof(dir === "west" ? -1 : 1, true);
+    else {
+      pause();
+      const delta = dir === "before" || dir === "west" ? -1 : 1;
+      render(Math.max(1, Math.min(run.frames.length, current.minute + delta)));
+    }
+  },
+});

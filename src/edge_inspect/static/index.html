@@ -7,6 +7,7 @@
     <title>Edge Inspect · Print quality lab</title>
     <link rel="icon" href="./mark.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="./style.css" />
+    <script defer src="./controller.js"></script>
     <script defer src="./app.js"></script>
   </head>
   <body>
@@ -19,20 +20,23 @@
           <button id="toReplay" aria-pressed="true">Shift replay</button>
           <button id="toModel" aria-pressed="false">Model report</button>
         </nav>
-        <a
-          class="repo"
-          href="https://github.com/salemmorelli1/edge-inspect"
-          target="_blank"
-          rel="noopener"
-          >GitHub
-          <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
-            <path
-              d="M3 13 13 3M4 3h9v9"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.7"
-            /></svg
-        ></a>
+        <div class="padLinks">
+          <button type="button" id="padOpen" aria-label="Controller settings">Controller</button>
+          <a
+            class="repo"
+            href="https://github.com/salemmorelli1/edge-inspect"
+            target="_blank"
+            rel="noopener"
+            >GitHub
+            <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
+              <path
+                d="M3 13 13 3M4 3h9v9"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+              /></svg
+          ></a>
+        </div>
       </div>
     </header>
 

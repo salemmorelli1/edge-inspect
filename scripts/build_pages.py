@@ -17,9 +17,16 @@ from edge_inspect.storage import Archive, Outbox
 def build(folder: Path, revision: str) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     shutil.copytree(STATIC, folder, dirs_exist_ok=True)
+
+    # Keep the established release manifest. The API serves the two scripts separately.
+    controller = folder / "controller.js"
+    app = folder / "app.js"
+    app.write_bytes(controller.read_bytes() + b"\n" + app.read_bytes())
+    controller.unlink()
     html = folder / "index.html"
     contents = (
         html.read_text(encoding="utf8")
+        .replace('    <script defer src="./controller.js"></script>\n', "")
         .replace('data-mode="local"', 'data-mode="recorded"')
         .replace('data-revision="local"', f'data-revision="{revision}"')
     )
