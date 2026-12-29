@@ -13,6 +13,26 @@ A print operator has to decide which labels to pass, review or reprint while the
 
 The public site replays recorded outputs from the Python pipeline for seed 27. Run the local app for new seeds and real ONNX inference. Both views include the same measured model report.
 
+## Nintendo Switch Pro
+
+Pair the controller or plug in a USB data cable. Open the dashboard over HTTPS or localhost, focus the tab, then press and release a button. Look for **Switch Pro** in the header. The first press wakes the controller without starting playback.
+
+| Switch Pro | Inspection station |
+| --- | --- |
+| A / B | Play or pause / pause or return from the model report |
+| L / R | Switch the connection profile |
+| ZL / ZR | Step backward or forward one minute. Hold to scrub. |
+| D-pad up / down | Select the previous or next proof across pages |
+| D-pad left / right | Move one page in the filtered log |
+| X / Y | Toggle the model report / cycle proof filters |
+| Left stick | Move horizontally to scrub or vertically to select a proof |
+| Right stick | Scroll the page or pan a wide log |
+| Press left / right stick | Center the selected proof / finish the shift |
+
+Press **−** or click the controller icon to check the live inputs. If the buttons are reversed, choose **Nintendo Switch Pro** or **Standard** under **Button layout**. Select a binding and press a button or move a stick in the indicated direction to change it. Rest both sticks before using **Center sticks**. Increase the dead zone if there is still drift.
+
+Preferences stay in this browser for this dashboard. Switching tabs, opening settings or disconnecting the pad pauses playback. The [Chromium checks](scripts/controller_smoke.py) simulate both standard and raw input. Physical button ordering can vary by browser and connection.
+
 ## Run locally
 
 ### Git Bash on Windows

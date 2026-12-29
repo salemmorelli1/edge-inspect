@@ -122,9 +122,7 @@ def check(url, api):
         find("#play").click()
         expect(find("#play")).to_have_text("Play")
         assert not errors, errors
-        # The production branch can trail the local build during release verification.
-        if not url.startswith("https://") or find("#padOpen").count():
-            controller(browser.new_page(), url)
+        controller(browser.new_page(), url)
         browser.close()
         print(
             "Verified all three replays, receipts, filters, downloads, model view and 3 screen widths at",
