@@ -20,17 +20,17 @@ def proof(kind: int, seed: int) -> Pixels:
     rng = np.random.default_rng(seed)
     if not 0 <= kind <= 9:
         raise ValueError("unknown proof family")
-    x, y = rng.integers(2, 6, 2)
+    x, y = map(int, rng.integers(2, 6, 2))
     ink = np.zeros((SIZE, SIZE), dtype=bool)
     while x < 28:
         width = int(rng.integers(1, 4))
         ink[y : int(rng.integers(26, 30)), x : x + width] = True
         x += width + int(rng.integers(1, 4))
-    row, col = rng.integers(8, 21, 2)
-    if kind == 1:
-        ink[row : row + rng.integers(1, 7), col - 4 : col + rng.integers(2, 10)] = False
-    elif kind == 2:
-        ink[row : row + rng.integers(1, 7), col - 4 : col + rng.integers(2, 10)] = True
+    row, col = map(int, rng.integers(8, 21, 2))
+    if kind in (1, 2):
+        bottom = row + int(rng.integers(1, 7))
+        right = col + int(rng.integers(2, 10))
+        ink[row:bottom, col - 4 : right] = kind == 2
     elif kind == 3:
         dx = np.rint((Y - 16) * rng.choice([-1, 1]) * rng.uniform(0.045, 0.34)).astype(int)
         ink = ink[Y, np.clip(X - dx, 0, SIZE - 1)]
@@ -39,7 +39,7 @@ def proof(kind: int, seed: int) -> Pixels:
     elif kind == 5:
         ink = ink.T
     elif kind == 6:
-        ink = ((X + int(col)) % 5 < 2) & ((Y + int(row)) % 5 < 2)
+        ink = ((X + col) % 5 < 2) & ((Y + row) % 5 < 2)
     elif kind == 7:
         ink = (Y // 3 + X // 3 + col) % 2 == 0
     elif kind == 8:
